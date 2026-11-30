@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Landmark Hunting NYC</title>
+  <meta name="description" content="Recreate NYC's official landmark photos by matching their exact perspective." />
+  <link rel="icon" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- HOME -->
+  <section id="home" class="screen active">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge">LPC</span>
+        <div>
+          <h1>Landmark Hunting</h1>
+          <p class="tag">Match the angle. Beat the archive.</p>
+        </div>
+      </div>
+      <div class="modes" role="tablist">
+        <button class="mode active" data-mode="street" role="tab">🧭 Street View</button>
+        <button class="mode" data-mode="camera" role="tab">📷 On Site</button>
+      </div>
+    </header>
+    <div id="map"></div>
+    <button id="nearMe" class="fab hidden">◎ Near me</button>
+    <div id="hint" class="hint"></div>
+    <div id="sheet" class="sheet hidden">
+      <button class="sheet-close" aria-label="Close">×</button>
+      <img id="sheetImg" alt="" />
+      <div class="sheet-body">
+        <div class="lp" id="sheetLp"></div>
+        <h2 id="sheetName"></h2>
+        <p id="sheetMeta" class="meta"></p>
+        <p id="sheetDist" class="meta"></p>
+        <div class="row">
+          <button id="playBtn" class="btn primary">Start hunt</button>
+          <a id="reportLink" class="btn ghost" target="_blank" rel="noopener">Designation report</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STREET VIEW HUNT -->
+  <section id="sv" class="screen">
+    <header class="hudbar">
+      <button class="back">←</button>
+      <div class="hud-title"><span class="lp" id="svLp"></span> <b id="svName"></b></div>
+      <button id="svLock" class="btn primary small">Lock in</button>
+    </header>
+    <div class="sv-layout">
+      <div class="stage-wrap">
+        <div id="svStage" class="stage">
+          <div id="svPlaceholder" class="placeholder">Tap the map where you think the photographer stood.</div>
+          <iframe id="svFrame" title="Street View" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+          <img id="svGhost" class="overlay" alt="" />
+        </div>
+        <div class="ghost-ctrl">
+          <label>Ghost <input id="svOpacity" type="range" min="0" max="100" value="45" /></label>
+          <button id="svFlip" class="btn ghost small">Peek photo</button>
+        </div>
+      </div>
+      <div class="sv-side">
+        <div id="svMap" class="minimap"></div>
+        <div class="pad">
+          <div class="pad-grid">
+            <button data-act="rotL" title="Turn left (←)">⟲</button>
+            <button data-act="fwd" title="Step forward (W)">▲</button>
+            <button data-act="rotR" title="Turn right (→)">⟳</button>
+            <button data-act="left" title="Step left (A)">◀</button>
+            <button data-act="back" title="Step back (S)">▼</button>
+            <button data-act="right" title="Step right (D)">▶</button>
+            <button data-act="up" title="Tilt up (R)">⤒</button>
+            <button data-act="zin" title="Zoom in (+)">＋</button>
+            <button data-act="zout" title="Zoom out (−)">－</button>
+            <button data-act="down" title="Tilt down (F)">⤓</button>
+            <button data-act="aim" title="Face the landmark (T)" class="wide">◎ Face landmark</button>
+          </div>
+          <div id="svReadout" class="readout"></div>
+          <button id="svCopy" class="btn ghost small hidden">Copy pose (calibrate)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CAMERA HUNT -->
+  <section id="cam" class="screen">
+    <header class="hudbar">
+      <button class="back">←</button>
+      <div class="hud-title"><span class="lp" id="camLp"></span> <b id="camName"></b></div>
+      <span></span>
+    </header>
+    <div class="cam-layout">
+      <div id="camStage" class="stage">
+        <video id="video" playsinline muted autoplay></video>
+        <img id="camGhost" class="overlay" alt="" />
+        <div id="camMsg" class="placeholder hidden"></div>
+      </div>
+      <div class="ghost-ctrl">
+        <label>Ghost <input id="camOpacity" type="range" min="0" max="100" value="45" /></label>
+        <button id="camEdges" class="btn ghost small">Outline</button>
+      </div>
+      <button id="snap" class="shutter" aria-label="Snap"></button>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="screen">
+    <div class="result">
+      <div class="score-ring"><span id="scoreNum">0</span><small>/100</small></div>
+      <h2 id="rank"></h2>
+      <p id="scoreDetail" class="meta"></p>
+      <div class="compare">
+        <figure><img id="resArchive" alt="" /><figcaption>Archive (LPC)</figcaption></figure>
+        <figure><img id="resMine" alt="" /><div id="resMineSv" class="sv-thumb hidden"></div><figcaption>Your shot</figcaption></figure>
+      </div>
+      <div class="fact" id="fact"></div>
+      <div class="row">
+        <button id="retry" class="btn primary">Try again</button>
+        <button id="home" class="btn ghost">New landmark</button>
+      </div>
+      <p class="best" id="best"></p>
+    </div>
+  </section>
+
+  <footer class="credit">Data &amp; photos: NYC Landmarks Preservation Commission · Street View © Google</footer>
+
+  <canvas id="work" hidden></canvas>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
