@@ -188,6 +188,7 @@ function updatePose(immediate) {
   if (!p) return;
   $("#svPlaceholder").classList.add("hidden");
   camMarker.setLatLng([p.lat, p.lng]).addTo(svMap);
+  svMap.panInside([p.lat, p.lng], { padding: [40, 40] });
   const half = fovOf(p.zoom) / 2, len = 70;
   cone.setLatLngs([[p.lat, p.lng], move(p, p.heading - half, len), move(p, p.heading + half, len)]).addTo(svMap);
   $("#svReadout").textContent = `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · hdg ${p.heading.toFixed(0)}° · pitch ${p.pitch.toFixed(0)}° · zoom ${p.zoom.toFixed(2)}`;
@@ -367,4 +368,4 @@ const [lms, chs] = await Promise.all([
 state.landmarks = lms;
 for (const c of chs) state.challenges.set(c.id, c);
 renderMarkers();
-window.__game = { state, startStreet, startCamera, showResult }; // debug hook
+window.__game = { state, startStreet, startCamera, showResult, updatePose, move, bearing }; // debug hook
