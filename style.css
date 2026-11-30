@@ -26,8 +26,10 @@ h1 { font-family: var(--display); font-size: 26px; margin: 0; line-height: 1; te
 .modes { display: flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
 .mode { border: 0; background: transparent; padding: 7px 14px; font-weight: 600; font-size: 14px; }
 .mode.active { background: var(--ink); color: var(--taxi); }
-#map { flex: 1; }
-.hint { position: absolute; left: 50%; transform: translateX(-50%); top: 84px; z-index: 600; background: var(--ink); color: var(--paper); padding: 6px 12px; border-radius: 999px; font-size: 13px; pointer-events: none; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
+.map-wrap { flex: 1; position: relative; }
+#map { position: absolute; inset: 0; }
+.search { flex: 1 1 200px; max-width: 360px; min-width: 0; border: 2px solid var(--ink); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; background: var(--card); color: var(--ink); }
+.hint { position: absolute; left: 50%; transform: translateX(-50%); top: 12px; z-index: 600; background: var(--ink); color: var(--paper); padding: 6px 12px; border-radius: 999px; font-size: 13px; pointer-events: none; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
 .fab { position: absolute; right: 16px; bottom: 40px; z-index: 600; background: var(--taxi); border: 2px solid var(--ink); border-radius: 999px; padding: 10px 16px; font-weight: 700; box-shadow: 3px 3px 0 var(--ink); }
 
 .sheet { position: absolute; z-index: 700; left: 16px; bottom: 36px; width: min(380px, calc(100% - 32px)); background: var(--card); border: 2px solid var(--ink); border-radius: 10px; box-shadow: 5px 5px 0 var(--ink); overflow: hidden; }
@@ -101,7 +103,8 @@ h1 { font-family: var(--display); font-size: 26px; margin: 0; line-height: 1; te
 @media (max-width: 760px) {
   .topbar { padding: 10px 16px; }
   h1 { font-size: 22px; }
-  .hint { top: 112px; }
+  .search { order: 3; max-width: none; flex-basis: 100%; }
+  .hint { left: 12px; transform: none; max-width: calc(100% - 70px); }
   .sv-layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .stage-wrap { padding: 8px; }
   .sv-side { border-left: 0; border-top: 2px solid var(--ink); flex-direction: row; }

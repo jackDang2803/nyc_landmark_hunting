@@ -71,24 +71,46 @@ let youMarker = null;
 function renderMarkers() {
   markerLayer.clearLayers();
   const best = getBest();
-  for (const l of state.landmarks) {
-    const isCh = state.challenges.has(l.id);
-    const street = state.mode === "street";
-    if (street && !isCh && !CALIBRATE) continue;
+  // Every landmark is playable in both modes; scored Street View challenges are drawn last so they sit on top.
+  const isCh = (l) => state.mode === "street" && state.challenges.has(l.id);
+  const ordered = [...state.landmarks].sort((a, b) => isCh(a) - isCh(b));
+  for (const l of ordered) {
+    const ch = isCh(l);
     const m = L.circleMarker([l.lat, l.lng], {
-      radius: isCh ? 9 : 5,
-      color: "#16140f", weight: isCh ? 2.5 : 1,
-      fillColor: best[l.id] != null ? "#3c8d5a" : isCh ? "#f5c400" : "#a8432a",
-      fillOpacity: isCh ? 1 : 0.75,
+      radius: ch ? 9 : 5,
+      color: "#16140f", weight: ch ? 2.5 : 1,
+      fillColor: best[l.id] != null ? "#3c8d5a" : ch ? "#f5c400" : "#a8432a",
+      fillOpacity: ch ? 1 : 0.75,
     }).addTo(markerLayer);
-    m.bindTooltip(l.name, { direction: "top" });
+    m.bindTooltip(ch ? `★ ${l.name}` : l.name, { direction: "top" });
     m.on("click", () => openSheet(l));
   }
-  const n = state.mode === "street" ? state.challenges.size : state.landmarks.length;
+  const n = state.landmarks.length;
   $("#hint").textContent = state.mode === "street"
-    ? `${n} Street View challenges — pick a gold pin`
+    ? `${n} landmarks · gold ★ = scored`
     : `${n} landmarks — go to one and match the photo`;
 }
+
+// ---------- search ----------
+const searchLabel = (l) => `${l.name} — ${l.address}, ${l.boro}`;
+function findLandmark(q) {
+  q = q.trim().toLowerCase();
+  if (!q) return null;
+  return state.landmarks.find((l) => searchLabel(l).toLowerCase() === q)
+    || state.landmarks.find((l) => l.name.toLowerCase().startsWith(q))
+    || state.landmarks.find((l) => searchLabel(l).toLowerCase().includes(q));
+}
+function goTo(l) {
+  map.setView([l.lat, l.lng], 17);
+  openSheet(l);
+  $("#search").blur();
+}
+$("#search").addEventListener("change", (e) => { const l = findLandmark(e.target.value); if (l) goTo(l); });
+$("#search").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const l = findLandmark(e.target.value);
+  if (l) goTo(l);
+});
 
 function openSheet(l) {
   state.current = l;
@@ -99,7 +121,9 @@ function openSheet(l) {
   $("#sheetDist").textContent = state.you ? `${fmtDist(dist(state.you, l))} from you` : "";
   $("#reportLink").href = l.report;
   const best = getBest()[l.id];
-  $("#playBtn").textContent = (state.mode === "street" ? "Find the spot" : "Open camera") + (best != null ? ` (best ${best})` : "");
+  const label = state.mode === "camera" ? "Open camera"
+    : state.challenges.has(l.id) ? "Find the spot ★" : "Explore (free play)";
+  $("#playBtn").textContent = label + (best != null ? ` (best ${best})` : "");
   $("#sheet").classList.remove("hidden");
 }
 $(".sheet-close").onclick = () => $("#sheet").classList.add("hidden");
@@ -242,7 +266,7 @@ $("#svLock").onclick = () => {
   if (!p) { $("#svPlaceholder").textContent = "First tap the map to stand somewhere!"; return; }
   const truth = state.challenges.get(l.id);
   if (!truth) {
-    showResult({ score: null, detail: "Free play — this landmark has no ground truth yet.", svPose: p });
+    showResult({ score: null, detail: "Free play: nobody has calibrated the photographer's spot here yet, so there's no score. Compare the two views yourself!", svPose: p });
     return;
   }
   const d = dist(p, truth), dh = angDiff(p.heading, truth.heading), dp = Math.abs(p.pitch - truth.pitch), dz = Math.abs(p.zoom - truth.zoom);
@@ -357,7 +381,7 @@ $("#retry").onclick = () => {
   if (state.lastShot?.svPose) { show("sv"); updatePose(true); }
   else startCamera(state.current);
 };
-$("#home").onclick = () => { show("home"); renderMarkers(); };
+$("#newLm").onclick = () => { show("home"); renderMarkers(); };
 document.querySelectorAll(".back").forEach((b) => (b.onclick = () => { show("home"); renderMarkers(); }));
 
 // ---------- boot ----------
@@ -367,5 +391,7 @@ const [lms, chs] = await Promise.all([
 ]);
 state.landmarks = lms;
 for (const c of chs) state.challenges.set(c.id, c);
+const dl = $("#lmList");
+for (const l of lms) dl.append(new Option(searchLabel(l), searchLabel(l)));
 renderMarkers();
 window.__game = { state, startStreet, startCamera, showResult, updatePose, move, bearing }; // debug hook
