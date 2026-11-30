@@ -113,6 +113,7 @@ $("#search").addEventListener("keydown", (e) => {
 });
 
 function openSheet(l) {
+  clearRoute();
   state.current = l;
   $("#sheetImg").src = photoUrl(l, 600);
   $("#sheetLp").textContent = l.id;
@@ -126,7 +127,7 @@ function openSheet(l) {
   $("#playBtn").textContent = label + (best != null ? ` (best ${best})` : "");
   $("#sheet").classList.remove("hidden");
 }
-$(".sheet-close").onclick = () => $("#sheet").classList.add("hidden");
+$(".sheet-close").onclick = () => { $("#sheet").classList.add("hidden"); clearRoute(); };
 $("#playBtn").onclick = () => (state.mode === "street" ? startStreet(state.current) : startCamera(state.current));
 
 document.querySelectorAll(".mode").forEach((b) => (b.onclick = () => {
@@ -134,25 +135,84 @@ document.querySelectorAll(".mode").forEach((b) => (b.onclick = () => {
   document.querySelectorAll(".mode").forEach((x) => x.classList.toggle("active", x === b));
   $("#nearMe").classList.toggle("hidden", state.mode !== "camera");
   $("#sheet").classList.add("hidden");
+  clearRoute();
   if (state.mode === "camera") locate();
   renderMarkers();
 }));
 
 function locate() {
-  if (!navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition((p) => {
-    state.you = { lat: p.coords.latitude, lng: p.coords.longitude };
-    if (!youMarker) youMarker = L.marker(state.you, { icon: L.divIcon({ className: "", html: '<div class="you-dot"></div>', iconSize: [16, 16] }) }).addTo(map);
-    youMarker.setLatLng(state.you);
-  }, () => {}, { enableHighAccuracy: true, timeout: 10000 });
+  return new Promise((res) => {
+    if (!navigator.geolocation) return res(state.you);
+    navigator.geolocation.getCurrentPosition((p) => {
+      state.you = { lat: p.coords.latitude, lng: p.coords.longitude };
+      if (!youMarker) youMarker = L.marker(state.you, { icon: L.divIcon({ className: "", html: '<div class="you-dot"></div>', iconSize: [16, 16] }) }).addTo(map);
+      youMarker.setLatLng(state.you);
+      res(state.you);
+    }, () => res(state.you), { enableHighAccuracy: true, timeout: 10000 });
+  });
 }
-$("#nearMe").onclick = () => {
-  locate();
-  if (!state.you) return;
-  map.setView(state.you, 16);
+$("#nearMe").onclick = async () => {
+  const btn = $("#nearMe");
+  btn.disabled = true;
+  await locate();
+  btn.disabled = false;
+  if (!state.you) return alert("Couldn't get your location. Allow location access and try again.");
   const near = [...state.landmarks].sort((a, b) => dist(state.you, a) - dist(state.you, b))[0];
-  if (near) openSheet(near);
+  if (!near) return;
+  openSheet(near);
+  showRoute(state.you, near);
 };
+
+// ---------- walking directions (keyless: FOSSGIS OSRM foot profile on OSM data) ----------
+const routeLine = L.polyline([], { color: "#a8432a", weight: 5, opacity: 0.9, dashArray: "1 9", lineCap: "round" });
+let routeReq = 0;
+function clearRoute() {
+  routeReq++;
+  routeLine.remove();
+  $("#route").classList.add("hidden");
+}
+const COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
+function stepText(s, l) {
+  const m = s.maneuver, on = s.name ? ` onto ${s.name}` : "";
+  if (m.type === "depart") return `Head ${COMPASS[Math.round(m.bearing_after / 45) % 8]}${s.name ? ` on ${s.name}` : ""}`;
+  if (m.type === "arrive") return `Arrive at ${l.name}`;
+  const mod = m.modifier || "";
+  if (!mod || mod === "straight") return `Continue${on}`;
+  if (mod === "uturn") return `Turn around${on}`;
+  return `${mod.startsWith("slight") ? "Bear" : "Turn"} ${mod.replace(/^(slight|sharp) /, "")}${on}`;
+}
+async function showRoute(from, l) {
+  clearRoute();
+  const id = ++routeReq;
+  $("#routeSum").textContent = "Finding a walking route…";
+  $("#routeSteps").innerHTML = "";
+  $("#routeGmaps").href = `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${l.lat},${l.lng}&travelmode=walking`;
+  $("#route").classList.remove("hidden");
+  try {
+    const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${from.lng},${from.lat};${l.lng},${l.lat}?overview=full&geometries=geojson&steps=true`);
+    const rt = (await r.json()).routes?.[0];
+    if (id !== routeReq) return; // a newer request or close happened meanwhile
+    if (!rt) throw new Error("no route");
+    routeLine.setLatLngs(rt.geometry.coordinates.map(([x, y]) => [y, x])).addTo(map);
+    const wide = innerWidth > 760, sheetH = $("#sheet").offsetHeight;
+    map.fitBounds(routeLine.getBounds(), wide
+      ? { paddingTopLeft: [420, 60], paddingBottomRight: [60, 60], maxZoom: 18 }
+      : { paddingTopLeft: [30, 60], paddingBottomRight: [30, Math.min(sheetH + 40, innerHeight * 0.6)], maxZoom: 18 });
+    $("#routeSum").textContent = `🚶 ${Math.max(1, Math.round(rt.duration / 60))} min · ${fmtDist(rt.distance)}`;
+    const steps = rt.legs[0].steps.filter((s) => s.distance > 0 || s.maneuver.type === "arrive");
+    $("#routeSteps").innerHTML = "";
+    for (const s of steps) {
+      const li = document.createElement("li");
+      li.textContent = stepText(s, l) + " ";
+      if (s.distance > 0) { const d = document.createElement("span"); d.textContent = fmtDist(s.distance); li.append(d); }
+      $("#routeSteps").append(li);
+    }
+  } catch {
+    if (id !== routeReq) return;
+    $("#routeSum").textContent = "Route unavailable — try Maps";
+    map.setView(state.you, 16);
+  }
+}
 
 // ---------- Street View mode ----------
 const svMap = L.map("svMap", { zoomControl: false, attributionControl: false }).setView(NYC, 17);

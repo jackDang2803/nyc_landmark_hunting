@@ -42,6 +42,10 @@
         <h2 id="sheetName"></h2>
         <p id="sheetMeta" class="meta"></p>
         <p id="sheetDist" class="meta"></p>
+        <div id="route" class="route hidden">
+          <div class="route-head"><strong id="routeSum">Finding a walking route…</strong><a id="routeGmaps" target="_blank" rel="noopener">Open in Maps ↗</a></div>
+          <ol id="routeSteps"></ol>
+        </div>
         <div class="row">
           <button id="playBtn" class="btn primary">Start hunt</button>
           <a id="reportLink" class="btn ghost" target="_blank" rel="noopener">Designation report</a>
@@ -132,7 +136,7 @@
     </div>
   </section>
 
-  <footer class="credit">Data &amp; photos: NYC Landmarks Preservation Commission · Street View © Google</footer>
+  <footer class="credit">Data &amp; photos: NYC Landmarks Preservation Commission · Street View © Google · Walking routes: OSRM / FOSSGIS</footer>
 
   <canvas id="work" hidden></canvas>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>

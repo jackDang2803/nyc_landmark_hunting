@@ -39,6 +39,12 @@ h1 { font-family: var(--display); font-size: 26px; margin: 0; line-height: 1; te
 .sheet-close { position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); background: var(--card); font-size: 18px; line-height: 1; }
 .lp { font-family: var(--display); font-size: 12px; font-weight: 700; background: var(--brick); color: #fff; padding: 2px 6px; border-radius: 3px; letter-spacing: .04em; }
 .meta { font-size: 13px; color: var(--muted); margin: 4px 0; }
+.route { border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); margin: 8px 0 10px; font-size: 13px; }
+.route-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.route-head a { color: var(--brick); font-weight: 600; white-space: nowrap; text-decoration: none; }
+.route ol { margin: 0; padding: 6px 10px 6px 28px; max-height: 18vh; overflow-y: auto; }
+.route li { margin: 2px 0; }
+.route li span { color: var(--muted); }
 .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .btn { border: 2px solid var(--ink); border-radius: 8px; padding: 9px 14px; font-weight: 700; text-decoration: none; color: var(--ink); background: transparent; font-size: 14px; display: inline-flex; align-items: center; }
 .btn.primary { background: var(--taxi); box-shadow: 3px 3px 0 var(--ink); }

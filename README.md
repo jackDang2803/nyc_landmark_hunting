@@ -8,3 +8,5 @@ Pick an NYC landmark, see its official LPC designation photo, then line up your 
 
 ## Credits
 - Landmark data & photos: NYC Landmarks Preservation Commission (LPC) public ArcGIS feature services.
+- Street View imagery: Google. Basemap: © OpenStreetMap contributors.
+- Walking directions: OSRM foot routing hosted by FOSSGIS (routing.openstreetmap.de), on OpenStreetMap data.
