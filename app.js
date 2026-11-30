@@ -274,6 +274,7 @@ async function startCamera(l) {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 } }, audio: false });
     $("#video").srcObject = stream;
+    await $("#video").play().catch(() => {});
   } catch (err) {
     msg.textContent = "Camera unavailable — allow camera access (needs https).";
     msg.classList.remove("hidden");
@@ -357,7 +358,7 @@ $("#retry").onclick = () => {
   if (state.lastShot?.svPose) { show("sv"); updatePose(true); }
   else startCamera(state.current);
 };
-$("#home").onclick = () => { show("home"); renderMarkers(); };
+$("#newLandmark").onclick = () => { show("home"); renderMarkers(); };
 document.querySelectorAll(".back").forEach((b) => (b.onclick = () => { show("home"); renderMarkers(); }));
 
 // ---------- boot ----------
